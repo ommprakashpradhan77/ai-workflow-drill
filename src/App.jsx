@@ -1,121 +1,183 @@
 import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
 import './App.css'
 
+const initialForm = {
+  name: '',
+  email: '',
+  password: '',
+  confirmPassword: '',
+}
+
+const validateField = (name, value, values) => {
+  switch (name) {
+    case 'name':
+      if (!value.trim()) return 'Name is required.'
+      if (value.trim().length < 2) return 'Name must be at least 2 characters.'
+      return ''
+
+    case 'email':
+      if (!value.trim()) return 'Email is required.'
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return 'Enter a valid email address.'
+      return ''
+
+    case 'password':
+      if (!value) return 'Password is required.'
+      if (value.length < 8) return 'Password must be at least 8 characters.'
+      return ''
+
+    case 'confirmPassword':
+      if (!value) return 'Please confirm your password.'
+      if (value !== values.password) return 'Passwords do not match.'
+      return ''
+
+    default:
+      return ''
+  }
+}
+
 function App() {
-  const [count, setCount] = useState(0)
+  const [formData, setFormData] = useState(initialForm)
+  const [errors, setErrors] = useState({})
+  const [submitted, setSubmitted] = useState(false)
+
+  const handleChange = (event) => {
+    const { name, value } = event.target
+
+    setFormData((current) => ({
+      ...current,
+      [name]: value,
+    }))
+
+    setErrors((current) => ({
+      ...current,
+      [name]: validateField(name, value, { ...formData, [name]: value }),
+    }))
+  }
+
+  const handleBlur = (event) => {
+    const { name, value } = event.target
+    setErrors((current) => ({
+      ...current,
+      [name]: validateField(name, value, formData),
+    }))
+  }
+
+  const handleSubmit = (event) => {
+    event.preventDefault()
+
+    const nextErrors = {}
+    Object.entries(formData).forEach(([key, value]) => {
+      const error = validateField(key, value, formData)
+      if (error) nextErrors[key] = error
+    })
+
+    setErrors(nextErrors)
+
+    if (Object.keys(nextErrors).length > 0) {
+      setSubmitted(false)
+      return
+    }
+
+    setSubmitted(true)
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <main className="app-shell">
+      <section className="settings-card" aria-labelledby="settings-title">
+        <div className="card-header">
+          <div>
+            <p className="eyebrow">Account</p>
+            <h1 id="settings-title">User settings</h1>
+          </div>
+          <span className="status-badge">Profile</span>
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
+
+        <form className="settings-form" onSubmit={handleSubmit} noValidate>
+          <div className="field-group">
+            <label htmlFor="name">Name</label>
+            <input
+              id="name"
+              name="name"
+              type="text"
+              value={formData.name}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              placeholder="Jane Doe"
+              aria-invalid={Boolean(errors.name)}
+            />
+            {errors.name && <small className="error-text">{errors.name}</small>}
+          </div>
+
+          <div className="field-group">
+            <label htmlFor="email">Email</label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              value={formData.email}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              placeholder="jane@example.com"
+              aria-invalid={Boolean(errors.email)}
+            />
+            {errors.email && <small className="error-text">{errors.email}</small>}
+          </div>
+
+          <div className="field-row">
+            <div className="field-group">
+              <label htmlFor="password">Password</label>
+              <input
+                id="password"
+                name="password"
+                type="password"
+                value={formData.password}
+                onChange={handleChange}
+                onBlur={handleBlur}
+                placeholder="Enter password"
+                aria-invalid={Boolean(errors.password)}
+              />
+              {errors.password && <small className="error-text">{errors.password}</small>}
+            </div>
+
+            <div className="field-group">
+              <label htmlFor="confirmPassword">Confirm password</label>
+              <input
+                id="confirmPassword"
+                name="confirmPassword"
+                type="password"
+                value={formData.confirmPassword}
+                onChange={handleChange}
+                onBlur={handleBlur}
+                placeholder="Re-enter password"
+                aria-invalid={Boolean(errors.confirmPassword)}
+              />
+              {errors.confirmPassword && (
+                <small className="error-text">{errors.confirmPassword}</small>
+              )}
+            </div>
+          </div>
+
+          <div className="form-actions">
+            <button type="button" className="secondary-button" onClick={() => {
+              setFormData(initialForm)
+              setErrors({})
+              setSubmitted(false)
+            }}>
+              Cancel
+            </button>
+            <button type="submit" className="primary-button">
+              Save changes
+            </button>
+          </div>
+
+          {submitted && (
+            <p className="success-message" aria-live="polite">
+              Changes saved successfully.
+            </p>
+          )}
+        </form>
       </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    </main>
   )
 }
 
